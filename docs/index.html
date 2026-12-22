@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Seattle Traffic Atlas · Street volumes, 2023–2025</title>
+    <meta
+      name="description"
+      content="Explore hourly traffic counts across Seattle street segments and compare the same locations across three years. By Harshil Shah."
+    />
+    <link rel="icon" href="assets/logo.svg" />
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="app.js"></script>
+  </head>
+  <body>
+    <header>
+      <a href="#explore" class="brand"
+        ><img src="assets/logo.svg" width="34" height="34" alt="" />Seattle Traffic Atlas</a
+      >
+      <nav>
+        <a href="#explore" id="exploreLink"><i data-icon="map"></i>Explorer</a
+        ><a href="#compare" id="compareLink"><i data-icon="bars"></i>Compare years</a>
+      </nav>
+      <div class="tools">
+        <button id="method" aria-label="Methodology">
+          <i data-icon="book"></i><span>Methodology</span></button
+        ><a
+          class="github"
+          href="https://github.com/harshil734/seattle-traffic-analysis"
+          aria-label="GitHub repository"
+          title="GitHub repository"
+          ><i data-icon="github"></i
+        ></a>
+      </div>
+    </header>
+    <div id="message" role="status">Loading Seattle street counts…</div>
+    <main id="explore" hidden>
+      <section class="map" aria-label="Seattle traffic map">
+        <canvas
+          id="canvas"
+          aria-label="Map of sampled street segments. Use search or the ranked list to select a street. Arrow keys pan and plus or minus keys zoom."
+          tabindex="0"
+        ></canvas>
+        <div class="search">
+          <label
+            ><i data-icon="search"></i
+            ><input
+              type="search"
+              id="query"
+              placeholder="Search streets or cross streets"
+              aria-label="Search streets or cross streets"
+              autocomplete="off"
+            /><kbd>/</kbd></label
+          >
+          <div id="matches" hidden></div>
+        </div>
+        <div class="zoom">
+          <button id="plus" aria-label="Zoom in" title="Zoom in"><i data-icon="plus"></i></button
+          ><button id="minus" aria-label="Zoom out" title="Zoom out">
+            <i data-icon="minus"></i></button
+          ><button id="home" aria-label="Reset map" title="Reset map">
+            <i data-icon="target"></i>
+          </button>
+        </div>
+        <div id="mapTip" class="tip" hidden></div>
+        <div class="legend">
+          <div class="legendTop">
+            <span>Vehicles per day</span>
+            <div class="toggle">
+              <button data-kind="wd">Weekday</button><button data-kind="we">Weekend</button>
+            </div>
+          </div>
+          <div id="scale"></div>
+        </div>
+      </section>
+      <section id="details" aria-label="Study results">
+        <div class="section-head">
+          <div>
+            <button id="back" hidden><i data-icon="left"></i>All segments</button>
+            <h1 id="title">Seattle overview</h1>
+            <p id="subtitle"></p>
+          </div>
+          <label class="year"
+            ><i data-icon="calendar"></i
+            ><select id="year" aria-label="Study start year">
+              <option>2025</option>
+              <option>2024</option>
+              <option>2023</option></select
+            ><i data-icon="down"></i
+          ></label>
+        </div>
+        <div id="metrics"></div>
+        <section class="chart-card">
+          <div class="row">
+            <h2>Hourly volume</h2>
+            <div class="series"><span>Weekday</span><span>Weekend</span></div>
+          </div>
+          <div
+            class="chart"
+            id="chart"
+            tabindex="0"
+            role="group"
+            aria-label="Mean vehicles per hour. Use arrow keys for counts."
+          ></div>
+          <div class="tip" id="chartTip" role="status" hidden></div>
+          <div class="insight"><i data-icon="clock"></i><span id="insight"></span></div>
+        </section>
+        <div id="rankings">
+          <div class="row">
+            <h2>Busiest segments</h2>
+            <button id="direction"><i data-icon="sort"></i><span>Highest first</span></button>
+          </div>
+          <div id="list"></div>
+          <div class="row pagination">
+            <span id="range"></span
+            ><button id="previous" aria-label="Previous segments"><i data-icon="left"></i></button
+            ><button id="next" aria-label="Next segments"><i data-icon="right"></i></button>
+          </div>
+        </div>
+        <section id="evidence" hidden></section>
+        <div class="row credits">
+          <span>Source · Seattle DOT</span
+          ><button id="export"><i data-icon="download"></i>Export CSV</button>
+        </div>
+      </section>
+    </main>
+    <main id="compare" hidden>
+      <div class="eyebrow">2023 – 2025 &nbsp; / &nbsp; Study coverage</div>
+      <h1>Did traffic change, or did the sample?</h1>
+      <p class="lead">
+        The city counts different streets each year. Compare the full sample with a fixed set of
+        locations over two or three years.
+      </p>
+      <div class="group-pick">
+        <label for="cohort">Match segments across</label
+        ><select id="cohort">
+          <option value="three">2023–2025</option>
+          <option value="two">2024–2025</option>
+        </select>
+      </div>
+      <div id="comparisons"></div>
+      <div id="takeaway"></div>
+      <div class="row">
+        <h2 id="sampleTitle">Matched segments</h2>
+        <button id="exportMatched"><i data-icon="download"></i>Export CSV</button>
+      </div>
+      <p>Mean vehicles per weekday. Select a segment to see its 2025 profile.</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr id="compareHead">
+              <th>Street segment</th>
+              <th>2023</th>
+              <th>2024</th>
+              <th>2025</th>
+              <th>2023–25</th>
+            </tr>
+          </thead>
+          <tbody id="matched"></tbody>
+        </table>
+      </div>
+    </main>
+    <dialog aria-labelledby="how">
+      <div class="row">
+        <h2 id="how">How to read this atlas</h2>
+        <button id="close" aria-label="Close"><i data-icon="close"></i></button>
+      </div>
+      <h3>Traffic volume, not congestion</h3>
+      <p>
+        Each dot is a street segment sampled by the Seattle Department of Transportation (SDOT).
+        Counts measure vehicles passing a point. They don’t measure delay, unique drivers or all
+        traffic in Seattle. A blank area means there is no mapped observation in this sample.
+      </p>
+      <h3>Which counts are included?</h3>
+      <p>
+        The source contains 2,205 total-flow studies starting in 2023–2025. I excluded 46 studies
+        with a shared segment and start date, plus one without a matching street. I excluded holiday
+        rows and kept combined flows to avoid adding the same traffic twice.
+      </p>
+      <h3>How averages work</h3>
+      <p>
+        For each study, I averaged hourly counts separately for weekdays and weekends. I averaged
+        repeated studies within a segment and year, then gave each segment equal weight in the
+        overview. Daily volume is the sum of the 24 hourly means. Peak hour is the highest hourly
+        mean, with ties going to the earliest hour.
+      </p>
+      <h3>Coverage and map precision</h3>
+      <p>
+        Most sites were measured for about a week. Years refer to the study start. Season, temporary
+        conditions and site selection can all affect results. Markers approximate the midpoint of
+        the longest street geometry for each segment ID. They are not GPS readings of the counters.
+      </p>
+      <h3>Public data and code</h3>
+      <ul>
+        <li>
+          <a href="https://data.seattle.gov/d/xucb-vzhc">SDOT traffic studies</a> and
+          <a href="https://data.seattle.gov/d/g32r-fjzp">hourly counts</a>
+        </li>
+        <li>
+          City of Seattle
+          <a href="https://www.arcgis.com/home/item.html?id=783fd63545304bdf9d3c5f2065751614"
+            >street network</a
+          >
+          and
+          <a href="https://www.arcgis.com/home/item.html?id=63667f8d2b57446da22bafff6398572b"
+            >district boundaries</a
+          >
+        </li>
+        <li>
+          <a href="https://github.com/harshil734/seattle-traffic-analysis"
+            >Python pipeline, SQL and tests</a
+          >
+          by <a href="https://github.com/harshil734">Harshil Shah</a>
+        </li>
+      </ul>
+    </dialog>
+  </body>
+</html>

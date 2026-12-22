@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+atlas.sqlite
+atlas.tmp*
+.venv/
+.ruff_cache/
+.DS_Store
